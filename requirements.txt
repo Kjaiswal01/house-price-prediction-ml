@@ -7,3 +7,5 @@ joblib
 flask
 gunicorn
 streamlit
+plotly
+plotly
