@@ -3,16 +3,16 @@
   <p><b>AI-Powered Real Estate Valuation, Fair-Market Price Band &amp; Home Loan EMI Platform</b></p>
 
   <p>
-    <a href="https://streamlit.app">
+    <a href="https://mlpredictionproject.streamlit.app/">
       <img src="https://shields.io🚀_Launch_Live_Web_App-10B981?style=for-the-badge&logo=streamlit&logoColor=white" alt="Launch Live Web App" />
     </a>
-    <a href="https://github.com">
+    <a href="https://github.com/Kjaiswal01">
       <img src="https://shields.io" alt="GitHub Source Code" />
     </a>
   </p>
 
   <p>
-    <b>🌐 Live Website Link:</b> <a href="https://streamlit.app">https://streamlit.app</a>
+    <b>🌐 Live Website Link:</b> <a href="https://mlpredictionproject.streamlit.app/">https://streamlit.app</a>
   </p>
 </div>
 
