@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PropValuate MMR | AI Real Estate Valuation Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand-tag">AI REAL ESTATE INTELLIGENCE • MMR &amp; NAVI MUMBAI</div>
+        <h1>PropValuate MMR</h1>
+        <p>Instant ML-Powered Property Valuation &amp; Buyer Affordability Dashboard</p>
+      </div>
+      <div class="header-badges">
+        <div class="status-pill"><span class="status-dot"></span>Random Forest Live</div>
+        <div class="accuracy-pill">Accuracy (R²): <strong>97.43%</strong></div>
+      </div>
+    </header>
+
+    <div class="presets-bar" role="region" aria-label="Quick Sample Properties">
+      <span class="presets-label">Quick Demo Scenarios:</span>
+      <button type="button" class="preset-btn" data-preset="kharghar2bhk">2 BHK • Kharghar (780 sq.ft)</button>
+      <button type="button" class="preset-btn" data-preset="panvel1bhk">1 BHK • Panvel (500 sq.ft)</button>
+      <button type="button" class="preset-btn" data-preset="vashi3bhk">3 BHK • Vashi (1,150 sq.ft)</button>
+      <button type="button" class="preset-btn" data-preset="andheri3bhk">3 BHK • Andheri West (1,200 sq.ft)</button>
+    </div>
+
+    <main class="main-grid">
+      <section class="card">
+        <h2 class="card-title">1. Property Configuration</h2>
+        <form id="predictForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="locality">Location / Node</label>
+              <select id="locality" name="locality" required>
+                <option value="Panvel">Panvel</option>
+                <option value="Kharghar" selected>Kharghar</option>
+                <option value="CBD Belapur">CBD Belapur</option>
+                <option value="Nerul">Nerul</option>
+                <option value="Thane West">Thane West</option>
+                <option value="Vashi">Vashi</option>
+                <option value="Andheri West">Andheri West</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="bhk">Apartment Size (BHK)</label>
+              <select id="bhk" name="bhk" required>
+                <option value="1">1 BHK</option>
+                <option value="2" selected>2 BHK</option>
+                <option value="3">3 BHK</option>
+                <option value="4">4 BHK</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="carpet_area_sqft">
+                <span>Carpet Area (Sq. Ft.)</span>
+                <span class="live-val" id="areaBadge">780 sq. ft.</span>
+              </label>
+              <div class="slider-row">
+                <input type="range" id="areaSlider" min="320" max="2500" step="10" value="780" />
+                <input type="number" id="carpet_area_sqft" name="carpet_area_sqft" min="320" max="2500" value="780" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="bathrooms">Bathrooms</label>
+              <input type="number" id="bathrooms" name="bathrooms" min="1" max="5" value="2" required />
+            </div>
+
+            <div class="form-group">
+              <label for="floor_num">Floor Level</label>
+              <input type="number" id="floor_num" name="floor_num" min="1" max="40" value="8" required />
+            </div>
+
+            <div class="form-group">
+              <label for="age_years">Building Age (Years)</label>
+              <input type="number" id="age_years" name="age_years" min="0" max="40" value="4" required />
+            </div>
+
+            <div class="form-group">
+              <label for="parking">Covered Parking</label>
+              <select id="parking" name="parking" required>
+                <option value="0">0 Slots</option>
+                <option value="1" selected>1 Slot</option>
+                <option value="2">2 Slots</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="furnishing">Furnishing Tier</label>
+              <select id="furnishing" name="furnishing" required>
+                <option value="Unfurnished">Unfurnished</option>
+                <option value="Semi-Furnished" selected>Semi-Furnished</option>
+                <option value="Furnished">Furnished</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">Generate Instant Valuation</button>
+          <div class="error-banner" id="errorBanner" role="alert"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">2. Executive Valuation Report</h2>
+        <div class="valuation-panel" aria-live="polite">
+          <div class="valuation-caption" id="summaryLabel">2 BHK in Kharghar • 780 sq. ft. • Semi-Furnished</div>
+          <div class="valuation-lakhs" id="priceLakhs">₹ 99.00 Lakhs</div>
+          <div class="valuation-range" id="priceRange">Fair Market Range: ₹ 89.73L – ₹ 108.27L</div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span>Effective Rate / Sq. Ft.</span>
+              <strong id="ratePerSqft">₹ 12,692</strong>
+            </div>
+            <div class="kpi-box">
+              <span>Est. Monthly EMI (80% Loan)</span>
+              <strong id="emiEstimate">₹ 68,400 / mo</strong>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="card-title" style="font-size: 0.98rem;">MMR Locality Median Benchmark (₹ Lakhs)</h3>
+        <div id="benchmarkBars" class="benchmark-list"></div>
+
+        <div class="history-section">
+          <h3 class="card-title" style="font-size: 0.95rem; margin-top: 18px;">Recent Valuations (Session)</h3>
+          <div id="historyList" class="history-list">
+            <div class="history-empty">Run a valuation to compare properties side-by-side.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Engineered by <a href="https://github.com/Kjaiswal01" target="_blank" rel="noopener noreferrer">Kshitij Jaiswal</a> •
+        <a href="https://github.com/Kjaiswal01" target="_blank" rel="noopener noreferrer">GitHub Repository &amp; Architecture</a>
+      </p>
+      <p class="disclaimer">*Disclaimer: Valuations are ML estimates generated from MMR locality benchmarks for demonstration and advisory reference.</p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
