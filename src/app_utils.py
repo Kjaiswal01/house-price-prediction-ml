@@ -1,6 +1,7 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
@@ -17,6 +18,33 @@ NUMERICAL_FEATURES = ["bhk", "carpet_area_sqft", "bathrooms", "floor_num", "age_
 CATEGORICAL_FEATURES = ["locality", "furnishing"]
 TARGET_COLUMN = "price_lakhs"
 
+LIGHT_THEME_CSS = """
+<style>
+.stApp { background-color: #f8fafc; color: #0f172a; }
+section[data-testid="stSidebar"] { background-color: #f1f5f9; border-right: 1px solid #cbd5e1; }
+.hero-banner {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0369a1 100%);
+    border-radius: 16px; padding: 24px 28px; margin-bottom: 20px;
+}
+.hero-tag { color: #7dd3fc; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; }
+.hero-title { font-size: 2rem; font-weight: 800; color: #ffffff; margin: 4px 0; }
+.hero-sub { color: #e2e8f0; font-size: 0.95rem; }
+.val-card {
+    background-color: #ffffff; border: 2px solid #cbd5e1; border-top: 5px solid #047857;
+    border-radius: 16px; padding: 22px; text-align: center;
+}
+.val-summary { color: #334155; font-size: 0.95rem; font-weight: 600; }
+.val-price { font-size: 2.7rem; font-weight: 800; color: #047857; margin: 6px 0; }
+.val-crores { color: #475569; font-size: 0.95rem; font-weight: 600; margin-bottom: 10px; }
+.val-range {
+    display: inline-block; background-color: #eff6ff; border: 1px solid #93c5fd;
+    color: #1d4ed8; padding: 5px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 700;
+}
+.kpi-box { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; text-align: center; }
+.kpi-label { color: #475569; font-size: 0.8rem; font-weight: 600; }
+.kpi-value { color: #0369a1; font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
+</style>
+"""
 
 @st.cache_resource
 def load_data_and_model():
@@ -58,7 +86,6 @@ def load_data_and_model():
     }
     return df, preprocessor, model, feature_names, metrics
 
-
 def calculate_emi(price_lakhs: float, down_payment_pct: int, interest_rate: float, tenure_years: int) -> int:
     loan_amt = price_lakhs * 100000 * (1 - down_payment_pct / 100.0)
     if loan_amt <= 0:
@@ -68,6 +95,31 @@ def calculate_emi(price_lakhs: float, down_payment_pct: int, interest_rate: floa
     emi = (loan_amt * monthly_r * ((1 + monthly_r) ** n_months)) / (((1 + monthly_r) ** n_months) - 1)
     return int(round(emi))
 
+def build_charts(df: pd.DataFrame, selected_locality: str):
+    loc_medians = df.groupby("locality")["price_lakhs"].median().reset_index().sort_values("price_lakhs")
+    loc_medians["Highlight"] = loc_medians["locality"].apply(lambda x: "Selected" if x == selected_locality else "Other")
+    fig_bar = px.bar(
+        loc_medians, x="price_lakhs", y="locality", orientation="h", color="Highlight",
+        color_discrete_map={"Selected": "#047857", "Other": "#0284c7"},
+        labels={"price_lakhs": "Median Price (₹ Lakhs)", "locality": ""},
+        title=f"How {selected_locality} Compares Across MMR Nodes",
+    )
+    fig_bar.update_layout(paper_bgcolor="#ffffff", plot_bgcolor="#ffffff", font_color="#0f172a", height=280, margin=dict(l=10, r=10, t=40, b=10), showlegend=False)
+
+    fig_scatter = px.scatter(
+        df.sample(800, random_state=42), x="carpet_area_sqft", y="price_lakhs", color="locality",
+        title="Carpet Area vs. Property Price by Locality",
+        labels={"carpet_area_sqft": "Carpet Area (Sq. Ft.)", "price_lakhs": "Price (₹ Lakhs)"},
+    )
+    fig_scatter.update_layout(paper_bgcolor="#ffffff", plot_bgcolor="#ffffff", font_color="#0f172a")
+
+    fig_box = px.box(
+        df, x="bhk", y="price_lakhs", color="furnishing",
+        title="Price Distribution by BHK & Furnishing Tier",
+        labels={"bhk": "Configuration (BHK)", "price_lakhs": "Price (₹ Lakhs)"},
+    )
+    fig_box.update_layout(paper_bgcolor="#ffffff", plot_bgcolor="#ffffff", font_color="#0f172a")
+    return fig_bar, fig_scatter, fig_box
 
 def get_leaderboard_df() -> pd.DataFrame:
     return pd.DataFrame(
