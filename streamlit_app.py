@@ -1,7 +1,12 @@
 from pathlib import Path
-import joblib
 import pandas as pd
 import streamlit as st
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 st.set_page_config(
     page_title="PropValuate MMR | House Price Predictor",
@@ -9,7 +14,6 @@ st.set_page_config(
     layout="wide",
 )
 
-# Custom styling for executive dark cards
 st.markdown(
     """
     <style>
@@ -32,8 +36,60 @@ st.markdown(
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-preprocessor = joblib.load(BASE_DIR / "models" / "preprocessor.joblib")
-model = joblib.load(BASE_DIR / "models" / "best_model.joblib")
+DATA_PATH = BASE_DIR / "data" / "raw" / "navi_mumbai_housing.csv"
+
+NUMERICAL_FEATURES = [
+    "bhk",
+    "carpet_area_sqft",
+    "bathrooms",
+    "floor_num",
+    "age_years",
+    "parking",
+]
+CATEGORICAL_FEATURES = ["locality", "furnishing"]
+TARGET_COLUMN = "price_lakhs"
+
+
+@st.cache_resource
+def load_trained_pipeline():
+    """Train and cache the preprocessing + Random Forest pipeline on startup."""
+    df = pd.read_csv(DATA_PATH)
+    X = df[NUMERICAL_FEATURES + CATEGORICAL_FEATURES]
+    y = df[TARGET_COLUMN]
+
+    X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42)
+
+    numeric_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+        ]
+    )
+    categorical_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("encoder", OneHotEncoder(drop="first", handle_unknown="ignore", sparse_output=False)),
+        ]
+    )
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("num", numeric_pipeline, NUMERICAL_FEATURES),
+            ("cat", categorical_pipeline, CATEGORICAL_FEATURES),
+        ]
+    )
+
+    X_train_processed = preprocessor.fit_transform(X_train)
+    feature_names = preprocessor.get_feature_names_out()
+    X_train_df = pd.DataFrame(X_train_processed, columns=feature_names)
+
+    model = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1)
+    model.fit(X_train_df, y_train)
+
+    return preprocessor, model, feature_names
+
+
+preprocessor, model, feature_names = load_trained_pipeline()
 
 st.title("🏠 PropValuate MMR — Navi Mumbai & Mumbai House Price Predictor")
 st.caption("AI-Powered Property Valuation & Affordability Dashboard • Random Forest Model (R² = 97.43%)")
@@ -60,7 +116,6 @@ with col1:
     carpet_area_sqft = st.slider("Carpet Area (Sq. Ft.)", min_value=320, max_value=2500, value=780, step=10)
     furnishing = st.selectbox("Furnishing Tier", ["Unfurnished", "Semi-Furnished", "Furnished"], index=1)
 
-# Run real-time inference automatically whenever any input changes
 input_df = pd.DataFrame(
     [
         {
@@ -77,14 +132,13 @@ input_df = pd.DataFrame(
 )
 
 transformed_features = preprocessor.transform(input_df)
-transformed_df = pd.DataFrame(transformed_features, columns=preprocessor.get_feature_names_out())
+transformed_df = pd.DataFrame(transformed_features, columns=feature_names)
 predicted_lakhs = float(model.predict(transformed_df)[0])
 
 low_range = max(20.0, predicted_lakhs - 9.27)
 high_range = predicted_lakhs + 9.27
 rate_per_sqft = int(round((predicted_lakhs * 100000) / carpet_area_sqft))
 
-# 20-year home loan EMI at 8.5% interest for 80% LTV
 principal = predicted_lakhs * 100000 * 0.80
 r = 0.085 / 12
 n = 240
